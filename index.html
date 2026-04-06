@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portfolio Builder</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+
+<div id="form">
+<h2>Portfolio Builder</h2>
+
+<input id="name" placeholder="Your Name">
+<textarea id="bio" placeholder="Your Bio"></textarea>
+<input id="skills" placeholder="Skills (comma separated)">
+<input id="contact" placeholder="Contact Info (comma separated)">
+<input id="education" placeholder="Education (comma separated)">
+
+<h3>Profile Picture</h3>
+<div id="uploadBox"><span>Click to Upload</span></div>
+<input type="file" id="profilePic" accept="image/*" style="display:none;">
+
+<h3>Projects</h3>
+<input id="projectTitle" placeholder="Project Title">
+<textarea id="projectDesc" placeholder="Project Description"></textarea>
+<button onclick="addProject()">Add Project</button>
+
+<h3>Achievements / Awards</h3>
+<input id="achTitle" placeholder="Achievement Title">
+<textarea id="achDesc" placeholder="Achievement Description"></textarea>
+<input id="achYear" placeholder="Year">
+<button onclick="addAchievement()">Add Achievement</button>
+
+<h3>Section Ranking (1=Top)</h3>
+<label>Profile:</label> <input type="number" min="1" max="6" value="1" id="rankProfile" onchange="updateRanks()">
+<label>Skills:</label> <input type="number" min="1" max="6" value="2" id="rankSkills" onchange="updateRanks()">
+<label>Contact:</label> <input type="number" min="1" max="6" value="3" id="rankContact" onchange="updateRanks()">
+<label>Education:</label> <input type="number" min="1" max="6" value="4" id="rankEducation" onchange="updateRanks()">
+<label>Projects:</label> <input type="number" min="1" max="6" value="5" id="rankProjects" onchange="updateRanks()">
+<label>Achievements:</label> <input type="number" min="1" max="6" value="6" id="rankAchievements" onchange="updateRanks()">
+
+<h3>Layout Templates</h3>
+<select id="layoutSelect" onchange="setLayout()">
+  <option value="layout-vertical">Vertical</option>
+  <option value="layout-two-column">Two Column Profile/Bio Left</option>
+  <option value="layout-projects-grid">Projects Grid</option>
+  <option value="layout-achievements-grid">Achievements Grid</option>
+  <option value="layout-skills-contact">Skills & Contact Side-by-Side</option>
+  <option value="layout-profile-top">Profile Top + Cards Below</option>
+  <option value="layout-modern-cards">Modern Card Layout</option>
+</select>
+
+<h3>Live Customizations</h3>
+<label>Background Color:</label>
+<input type="color" id="bgColor" value="#ffffff">
+<label>Text Color:</label>
+<input type="color" id="textColor" value="#111111">
+<label>Font Family:</label>
+<select id="fontFamily">
+  <option value="Arial">Arial</option>
+  <option value="Verdana">Verdana</option>
+  <option value="Georgia">Georgia</option>
+  <option value="Tahoma">Tahoma</option>
+  <option value="Courier New">Courier New</option>
+</select>
+
+<h3>Card Customizations</h3>
+<label>Card Background Color:</label>
+<input type="color" id="cardBgColor" value="#fafafa">
+<label>Card Text Color:</label>
+<input type="color" id="cardTextColor" value="#111111">
+<label>Card Border Radius (px):</label>
+<input type="number" id="cardRadius" value="4" min="0" max="50">
+
+<h3>Export Options</h3>
+<button onclick="downloadHTML()">Download as HTML</button>
+<button onclick="downloadPDF()">Download as PDF</button>
+
+</div>
+
+<div id="preview">
+<div id="profileSection" class="preview-section">
+<img id="pPicPreview" src="" alt="" style="display:none;width:150px;height:150px;border-radius:50%;object-fit:cover;margin-bottom:10px;">
+<h1 id="pName">Your Name</h1>
+<p id="pBio">Your bio will appear here</p>
+</div>
+
+<div id="skillsSection" class="preview-section">
+<h3>Skills</h3>
+<ul id="pSkills"></ul>
+</div>
+
+<div id="contactSection" class="preview-section">
+<h3>Contact</h3>
+<ul id="pContact"></ul>
+</div>
+
+<div id="educationSection" class="preview-section">
+<h3>Education</h3>
+<ul id="pEducation"></ul>
+</div>
+
+<div id="otherSections">
+<div id="projectsSection" class="preview-section">
+<h3>Projects</h3>
+<div id="pProjects"></div>
+</div>
+
+<div id="achievementsSection" class="preview-section">
+<h3>Achievements / Awards</h3>
+<div id="pAchievements"></div>
+</div>
+</div>
+</div>
+
+<script>
+// ---- JavaScript ----
+const nameInput = document.getElementById('name');
+const bioInput = document.getElementById('bio');
+const skillsInput = document.getElementById('skills');
+const contactInput = document.getElementById('contact');
+const educationInput = document.getElementById('education');
+
+const pName = document.getElementById('pName');
+const pBio = document.getElementById('pBio');
+const pSkills = document.getElementById('pSkills');
+const pContact = document.getElementById('pContact');
+const pEducation = document.getElementById('pEducation');
+const pProjects = document.getElementById('pProjects');
+const pAchievements = document.getElementById('pAchievements');
+
+nameInput.oninput = () => pName.innerText = nameInput.value;
+bioInput.oninput = () => pBio.innerText = bioInput.value;
+skillsInput.oninput = () => {
+  const skills = skillsInput.value.split(',').map(s=>s.trim());
+  pSkills.innerHTML = skills.map(s=>`<li>${s}</li>`).join('');
+};
+contactInput.oninput = () => {
+  const contacts = contactInput.value.split(',').map(s=>s.trim());
+  pContact.innerHTML = contacts.map(s=>`<li>${s}</li>`).join('');
+};
+educationInput.oninput = () => {
+  const edus = educationInput.value.split(',').map(s=>s.trim());
+  pEducation.innerHTML = edus.map(s=>`<li>${s}</li>`).join('');
+};
+
+// Profile picture
+const uploadBox = document.getElementById('uploadBox');
+const profilePicInput = document.getElementById('profilePic');
+const pPic = document.getElementById('pPicPreview');
+uploadBox.onclick = ()=>profilePicInput.click();
+profilePicInput.onchange = (e)=>{
+  const file = e.target.files[0];
+  if(file){
+    const reader = new FileReader();
+    reader.onload = ev=>{
+      pPic.src = ev.target.result;
+      pPic.style.display='block';
+      uploadBox.innerHTML = `<img src="${ev.target.result}">`;
+    };
+    reader.readAsDataURL(file);
+  }
+};
+
+// Projects
+let projects=[];
+function addProject(){
+  const title = document.getElementById('projectTitle').value;
+  const desc = document.getElementById('projectDesc').value;
+  if(title && desc){
+    projects.push({title, desc});
+    renderProjects();
+    document.getElementById('projectTitle').value='';
+    document.getElementById('projectDesc').value='';
+  }
+}
+function renderProjects(){
+  const bg = document.getElementById('cardBgColor').value;
+  const text = document.getElementById('cardTextColor').value;
+  const radius = document.getElementById('cardRadius').value;
+  pProjects.innerHTML = projects.map(p=>`<div class="card" style="background:${bg};color:${text};border-radius:${radius}px;">
+    <h4>${p.title}</h4><p>${p.desc}</p></div>`).join('');
+}
+
+// Achievements
+let achievements=[];
+function addAchievement(){
+  const title = document.getElementById('achTitle').value;
+  const desc = document.getElementById('achDesc').value;
+  const year = document.getElementById('achYear').value;
+  if(title && desc){
+    achievements.push({title, desc, year});
+    renderAchievements();
+    document.getElementById('achTitle').value='';
+    document.getElementById('achDesc').value='';
+    document.getElementById('achYear').value='';
+  }
+}
+function renderAchievements(){
+  const bg = document.getElementById('cardBgColor').value;
+  const text = document.getElementById('cardTextColor').value;
+  const radius = document.getElementById('cardRadius').value;
+  pAchievements.innerHTML = achievements.map(a=>`<div class="card" style="background:${bg};color:${text};border-radius:${radius}px;">
+    <h4>${a.title} (${a.year || ''})</h4><p>${a.desc}</p></div>`).join('');
+}
+
+// Section ranking
+function updateRanks(){
+  let sections=[
+    {id:'profileSection', rank:parseInt(document.getElementById('rankProfile').value)},
+    {id:'skillsSection', rank:parseInt(document.getElementById('rankSkills').value)},
+    {id:'contactSection', rank:parseInt(document.getElementById('rankContact').value)},
+    {id:'educationSection', rank:parseInt(document.getElementById('rankEducation').value)},
+    {id:'projectsSection', rank:parseInt(document.getElementById('rankProjects').value)},
+    {id:'achievementsSection', rank:parseInt(document.getElementById('rankAchievements').value)}
+  ];
+  sections.sort((a,b)=>a.rank-b.rank);
+  const preview = document.getElementById('preview');
+  sections.forEach(s=>preview.appendChild(document.getElementById(s.id)));
+}
+
+// Layout selection
+function setLayout(){
+  const layout = document.getElementById('layoutSelect').value;
+  const preview = document.getElementById('preview');
+  preview.className='';
+  preview.classList.add(layout);
+}
+
+// Live customization
+document.getElementById('bgColor').oninput=e=>document.getElementById('preview').style.background=e.target.value;
+document.getElementById('textColor').oninput=e=>document.getElementById('preview').style.color=e.target.value;
+document.getElementById('fontFamily').onchange=e=>document.getElementById('preview').style.fontFamily=e.target.value;
+document.getElementById('cardBgColor').oninput=()=>{ renderProjects(); renderAchievements(); };
+document.getElementById('cardTextColor').oninput=()=>{ renderProjects(); renderAchievements(); };
+document.getElementById('cardRadius').oninput=()=>{ renderProjects(); renderAchievements(); };
+
+// Export
+function downloadHTML(){
+  const content = document.getElementById('preview').innerHTML;
+  const blob = new Blob([content], {type:'text/html'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download='portfolio.html';
+  a.click();
+}
+function downloadPDF(){
+  const element = document.getElementById('preview');
+  html2pdf().set({margin:0.5, filename:'portfolio.pdf', html2canvas:{scale:2}}).from(element).save();
+}
+</script>
+
+</body>
+</html>
